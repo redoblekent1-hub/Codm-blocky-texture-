@@ -1,0 +1,47 @@
+import sys
+
+p = sys.argv[1] if len(sys.argv) > 1 else "module/webroot/index.html"
+s = open(p, encoding="utf-8").read()
+
+if "gpuspoof" in s:
+    print("already patched, nothing to do")
+    sys.exit(0)
+
+def sub(old, new, count=1):
+    global s
+    n = s.count(old)
+    if n != count:
+        sys.exit("PATCH FAILED: expected %d match(es), found %d for: %r" % (count, n, old[:70]))
+    s = s.replace(old, new)
+
+card = '''    <section class="card">
+      <h2>GPU spoof</h2>
+      <p class="cap">Makes CODM see an ARM Mali-G52 GPU and 6 GB RAM so more graphics options can unlock. Read when CODM starts.</p>
+      <button class="sw" id="gpuspoof" role="switch" aria-checked="false" type="button">
+        <span><span class="t">Spoof Mali-G52 / 6 GB</span><span class="d">Off by default. Tap Apply, then open CODM</span></span>
+        <span class="knob"></span>
+      </button>
+    </section>
+
+'''
+marker = '    <section class="card">\n      <h2>Logging</h2>'
+sub(marker, card + marker)
+
+sub('ttsize: 0, ttsm: 0, hookdelay: 0\n  };\n  var modeFixTried',
+    'ttsize: 0, ttsm: 0, hookdelay: 0, gpuspoof: 0\n  };\n  var modeFixTried')
+sub('hookdelay: "0", skip: ""', 'hookdelay: "0", gpuspoof: "0", skip: ""')
+sub('"mode", "hookdelay"];\n  var cur = {}', '"mode", "hookdelay", "gpuspoof"];\n  var cur = {}')
+sub('ttsize ttsm mode hookdelay; do', 'ttsize ttsm mode hookdelay gpuspoof; do', count=2)
+sub('    setSw("fz", s.fz !== "0");',
+    '    setSw("gpuspoof", s.gpuspoof === "1");\n    setSw("fz", s.fz !== "0");')
+sub('  ["fz", "th", "core"].forEach(function (k) {',
+    '''  $("gpuspoof").addEventListener("click", function () {
+    var on = !getSw("gpuspoof");
+    setSw("gpuspoof", on);
+    save({ gpuspoof: on ? 1 : 0 }, "GPU spoof");
+  });
+
+  ["fz", "th", "core"].forEach(function (k) {''')
+
+open(p, "w", encoding="utf-8").write(s)
+print("patched", p)
