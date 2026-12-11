@@ -1,0 +1,6 @@
+id=codm_tex_logger
+name=CODM Blocky Textures + GPU Spoof
+version=v0.34-spoof1
+versionCode=36
+author=Q9 Papyrus (original) + GPU spoof loader
+description=Texture filtering, render scale and frame-time diagnostics for Call of Duty: Mobile, plus an optional Mali-G52 / 6 GB GPU spoof. WebUI for KernelSU / SukiSU Ultra / APatch (Magisk: KsuWebUI or MMRL).
