@@ -4,11 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
-    paths:
-      - "src/**"
-      - "CMakeLists.txt"
-      - "module/**"
-      - ".github/workflows/build.yml"
 
 permissions:
   contents: read
@@ -26,6 +21,14 @@ jobs:
           curl -fL -o src/zygisk.hpp \
             https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp
           test -s src/zygisk.hpp
+
+      - name: Patch WebUI (add GPU spoof switch)
+        run: |
+          if [ -f patch_webui.py ] && [ -f module/webroot/index.html ]; then
+            python3 patch_webui.py module/webroot/index.html
+          else
+            echo "patch_webui.py or index.html not found, skipping"
+          fi
 
       - name: Locate Android NDK
         run: |
@@ -57,12 +60,26 @@ jobs:
 
       - name: Assemble module
         run: |
+          echo "== files in module/ =="
+          find module -type f | sort
+          missing=0
+          for f in \
+            module/orig/libcodm_tex.so \
+            module/webroot/index.html \
+            module/module.prop \
+            module/customize.sh \
+            module/META-INF/com/google/android/update-binary \
+            module/META-INF/com/google/android/updater-script
+          do
+            if [ ! -f "$f" ]; then echo "MISSING: $f"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "Upload the missing file(s) above to the repo, then re-run."
+            exit 1
+          fi
           mkdir -p module/zygisk
           cp build/libcodm_merged.so module/zygisk/arm64-v8a.so
           rm -f module/zygisk/.gitkeep
-          test -f module/orig/libcodm_tex.so
-          test -f module/webroot/index.html
-          test -f module/module.prop
           chmod 0755 module/META-INF/com/google/android/update-binary
 
       - name: Package zip
